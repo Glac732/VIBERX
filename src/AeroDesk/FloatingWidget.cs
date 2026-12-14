@@ -8,7 +8,7 @@ public sealed class FloatingWidget:Window {
  readonly WidgetPlacement placement;readonly UserSettings settings;readonly Border card=new(){CornerRadius=new CornerRadius(17),Padding=new Thickness(16),BorderThickness=new Thickness(1)};
  readonly TextBlock value=new(){FontSize=26,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};readonly TextBlock detail=new(){FontSize=12,TextWrapping=TextWrapping.Wrap};
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(1)};TextBox? note;DateTime lastWeather=DateTime.MinValue;bool light,attached;
- public WidgetPlacement Placement=>placement;public event Action<FloatingWidget>? Changed,DuplicateRequested,DeleteRequested;
+ public WidgetPlacement Placement=>placement;public string Kind=>placement.Kind;public event Action<FloatingWidget>? Changed,DuplicateRequested,DeleteRequested;
  public FloatingWidget(WidgetPlacement p,UserSettings s){placement=p;settings=s;Title="AeroDesk · "+p.Kind;Width=Math.Clamp(p.Width,160,900);Height=Math.Clamp(p.Height,100,900);Left=p.Left;Top=p.Top;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanResizeWithGrip;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;light=s.Theme=="Light";
  var header=new DockPanel{Margin=new Thickness(0,0,0,12)};var close=new Button{Content="×",Width=27,Height=25,Padding=new Thickness(0)};close.Click+=(_,_)=>DeleteRequested?.Invoke(this);DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
  header.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(p.Title)?p.Kind.ToUpperInvariant():p.Title,FontSize=11,FontWeight=FontWeights.Bold,VerticalAlignment=VerticalAlignment.Center});
