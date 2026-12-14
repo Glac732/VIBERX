@@ -2,7 +2,7 @@
 
 ## First launch
 
-Open the Start Menu or desktop shortcut named AeroDesk. The first-run welcome card explains the basics. Add widgets from the left side of the manager. Close the manager window to return to the desktop; use F9 to bring it back.
+Open the Start Menu or desktop shortcut named AeroDesk. The first-run welcome card explains the basics. Add widgets from the left side of the manager. Closing the manager window hides it to the Windows notification area and leaves the widgets running. Double-click the AeroDesk tray icon to reopen the manager, or right-click it to pause/resume AeroDesk, show/hide the dock, or exit.
 
 ## Widgets
 
@@ -17,7 +17,7 @@ Drag a widget by its header. Resize it from its lower-right grip. It snaps to a 
 
 Use Show hidden widgets in the manager to restore hidden items. Widget positions, sizes, types and monitor identity are saved in %LOCALAPPDATA%\AeroDesk\settings.json.
 
-Keyboard shortcuts: F9 shows the manager; Ctrl+Alt+W adds a clock; Ctrl+Alt+C toggles click-through for all widgets while the manager has keyboard focus.
+Keyboard shortcuts (when the manager has focus): Ctrl+Alt+W adds a clock; Ctrl+Alt+C toggles click-through for all widgets. The system-tray icon is the reliable way to reopen the hidden manager.
 
 ## Weather
 
