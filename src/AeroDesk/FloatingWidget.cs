@@ -27,10 +27,10 @@ public sealed class FloatingWidget:Window {
  case "clock":value.Text=DateTime.Now.ToString("h:mm:ss tt");detail.Text=DateTime.Now.ToString("dddd, MMMM d");break;
  case "calendar":value.Text=DateTime.Today.ToString("dddd");detail.Text=DateTime.Today.ToString("MMMM d, yyyy");break;
  case "countdown":if(DateTime.TryParse(placement.Data,out var target)){var d=target-DateTime.Now;value.Text=d<=TimeSpan.Zero?"Time's up":$"{d.Days}d {d.Hours:00}:{d.Minutes:00}:{d.Seconds:00}";detail.Text=target.ToString("d MMM yyyy h:mm tt");}else{value.Text="Set target date";detail.Text="Right-click to configure";}break;
- case "system":var m=WidgetServices.CpuMemory();value.Text=$"CPU {m.Cpu:0}%";detail.Text=$"App memory {m.MemoryMb:0} MB";break;
+ case "system":var m=WidgetServices.CpuMemory();value.Text=$"CPU {m.Cpu:0}%   RAM {m.RamPercent:0}%";detail.Text=$"AeroDesk process {m.ProcessMemoryMb:0} MB";break;
  case "battery":value.Text=WidgetServices.Battery();detail.Text="Windows battery status";break;
  case "network":value.Text=WidgetServices.Network();detail.Text="Live network throughput";break;
- case "gpu":value.Text="GPU activity";detail.Text="Driver-specific GPU engine counter not available in this build.";break;
+ case "gpu":var gpu=WidgetServices.GpuPercent();value.Text=gpu.HasValue?$"GPU engine {gpu.Value:0}%":"GPU unavailable";detail.Text=gpu.HasValue?"Peak utilization of the Windows GPU Engine counters.":"This display driver does not expose GPU Engine counters.";break;
  case "weather":value.Text="WEATHER";if(DateTime.UtcNow-lastWeather>TimeSpan.FromMinutes(10)){lastWeather=DateTime.UtcNow;detail.Text=await WidgetServices.Weather(settings.WeatherApiKey,string.IsNullOrWhiteSpace(placement.Data)?settings.WeatherLocation:placement.Data);}break;
  case "media":value.Text="Media controls";detail.Text="Controls the active Windows media session using standard media keys.";break;
  case "custom":value.Text=placement.Title;detail.Text=placement.Data;break;
