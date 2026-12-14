@@ -6,6 +6,7 @@ public sealed class UserSettings
  public bool UseDesktopLayer {get;set;}=true;
  public bool ReducedMotion {get;set;}
  public bool EnableDock {get;set;}=true;
+ public bool Paused {get;set;}=false;
  public bool StartWithWindows {get;set;}=false;
  public bool OnboardingCompleted {get;set;}
  public string WeatherApiKey {get;set;}="";
@@ -29,4 +30,5 @@ public sealed class WidgetPlacement
  public string MonitorDevice {get;set;}="";
  public bool Locked {get;set;}
  public bool ClickThrough {get;set;}
+ public bool Visible {get;set;}=true;
 }
