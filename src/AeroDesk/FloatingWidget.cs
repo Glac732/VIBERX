@@ -73,6 +73,7 @@ public sealed class FloatingWidget:Window {
  }
  public void SetTheme(bool isLight){light=isLight;ApplyTheme();if(note!=null)note.Foreground=light?Brushes.Black:Brushes.White;}
  public void SetOpacity(double opacity)=>card.Opacity=Math.Clamp(opacity,.3,1);
+ public void SetClickThrough(bool enabled){placement.ClickThrough=enabled;DesktopInterop.ClickThrough(this,enabled);}
  void SaveBounds(){placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)Left,(int)Top)).DeviceName;}catch{}Changed?.Invoke(this);}
  protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);SaveBounds();}
 }
