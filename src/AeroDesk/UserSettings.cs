@@ -6,6 +6,7 @@ public sealed class UserSettings
  public bool UseDesktopLayer {get;set;}=true;
  public bool ReducedMotion {get;set;}
  public bool EnableDock {get;set;}=true;
+ public bool StartWithWindows {get;set;}=false;
  public bool OnboardingCompleted {get;set;}
  public string WeatherApiKey {get;set;}="";
  public string WeatherLocation {get;set;}="Doha";
