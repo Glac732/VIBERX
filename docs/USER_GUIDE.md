@@ -6,7 +6,7 @@ Open the Start Menu or desktop shortcut named AeroDesk. The first-run welcome ca
 
 ## Widgets
 
-Available widgets: clock/date, calendar, notes, countdown, CPU/RAM, battery, network, weather, GPU and media controls.
+Available widgets: clock/date, calendar, notes, countdown, CPU/RAM, disk usage, battery, network, weather, GPU, photo frame and media controls.
 
 Drag a widget by its header. Resize it from its lower-right grip. It snaps to a 24-pixel grid when the drag is released. Right-click the widget header for:
 - Lock/unlock position and resizing.
