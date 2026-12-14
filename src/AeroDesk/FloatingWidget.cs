@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Forms=System.Windows.Forms;
 namespace AeroDesk;
@@ -21,6 +22,10 @@ public sealed class FloatingWidget:Window {
  }
  UIElement BuildBody(){var k=Kind.ToLowerInvariant();if(k=="notes"){note=new TextBox{Text=placement.Data,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MinHeight=90,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Foreground=light?Brushes.Black:Brushes.White};note.TextChanged+=(_,_)=>{placement.Data=note.Text;Changed?.Invoke(this);};return note;}
  if(k=="calendar")return new Calendar{DisplayDate=DateTime.Today,SelectedDate=DateTime.Today,Background=Brushes.Transparent};
+ if(k=="photo"){
+  try{if(File.Exists(placement.Data))return new Image{Source=new BitmapImage(new Uri(Path.GetFullPath(placement.Data))),Stretch=Stretch.Uniform,MaxHeight=420,MaxWidth=700};}catch{}
+  return new TextBlock{Text="Choose a photo from the AeroDesk manager.",TextWrapping=TextWrapping.Wrap,Foreground=light?Brushes.DimGray:Brushes.White};
+ }
  var stack=new StackPanel();stack.Children.Add(value);stack.Children.Add(detail);
  if(k=="media"){var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};row.Children.Add(MediaButton("PREV",0xB1));row.Children.Add(MediaButton("PLAY / PAUSE",0xB3));row.Children.Add(MediaButton("NEXT",0xB0));stack.Children.Add(row);}return stack;}
  static Button MediaButton(string t,ushort key){var b=new Button{Content=t,Margin=new Thickness(4),Padding=new Thickness(8,5,8,5)};b.Click+=(_,_)=>WidgetServices.MediaKey(key);return b;}
@@ -29,6 +34,7 @@ public sealed class FloatingWidget:Window {
  case "calendar":value.Text=DateTime.Today.ToString("dddd");detail.Text=DateTime.Today.ToString("MMMM d, yyyy");break;
  case "countdown":if(DateTime.TryParse(placement.Data,out var target)){var d=target-DateTime.Now;value.Text=d<=TimeSpan.Zero?"Time's up":$"{d.Days}d {d.Hours:00}:{d.Minutes:00}:{d.Seconds:00}";detail.Text=target.ToString("d MMM yyyy h:mm tt");}else{value.Text="Set target date";detail.Text="Right-click to configure";}break;
  case "system":var m=WidgetServices.CpuMemory();value.Text=$"CPU {m.Cpu:0}%   RAM {m.RamPercent:0}%";detail.Text=$"AeroDesk process {m.ProcessMemoryMb:0} MB";break;
+ case "disk":var disk=WidgetServices.DiskUsage();value.Text=$"{disk.Name} · {disk.UsedPercent:0}% used";detail.Text=$"{disk.FreeBytes/1073741824d:0.0} GB free";break;
  case "battery":value.Text=WidgetServices.Battery();detail.Text="Windows battery status";break;
  case "network":value.Text=WidgetServices.Network();detail.Text="Live network throughput";break;
  case "gpu":var gpu=WidgetServices.GpuPercent();value.Text=gpu.HasValue?$"GPU engine {gpu.Value:0}%":"GPU unavailable";detail.Text=gpu.HasValue?"Peak utilization of the Windows GPU Engine counters.":"This display driver does not expose GPU Engine counters.";break;
