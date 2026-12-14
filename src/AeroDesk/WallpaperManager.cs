@@ -9,7 +9,7 @@ namespace AeroDesk;
 public static class WallpaperManager {
  [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Auto,SetLastError=true)]
  static extern bool SystemParametersInfo(uint action,uint parameter,string value,uint flags);
- static void SetStaticFallback(string path){
+ internal static void SetStaticFallback(string path){
   if(Forms.Screen.AllScreens.Length!=1)return;
   var ext=Path.GetExtension(path).ToLowerInvariant();
   if(!new[]{".jpg",".jpeg",".png",".bmp"}.Contains(ext))return;
@@ -32,7 +32,7 @@ internal sealed class WallpaperWindow:Window {
  SourceInitialized+=(_,_)=>{
   if(!DesktopInterop.Attach(this)){
    Hide();
-   SetStaticFallback(path);
+   WallpaperManager.SetStaticFallback(path);
   }
  };
  gifTimer.Tick+=(_,_)=>{if(frames.Count==0||image==null)return;frameIndex=(frameIndex+1)%frames.Count;image.Source=frames[frameIndex];};
