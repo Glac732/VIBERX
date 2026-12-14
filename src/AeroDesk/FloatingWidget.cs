@@ -10,21 +10,21 @@ public sealed class FloatingWidget:Window {
  readonly TextBlock value=new(){FontSize=26,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap};readonly TextBlock detail=new(){FontSize=12,TextWrapping=TextWrapping.Wrap};
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(1)};TextBox? note;DateTime lastWeather=DateTime.MinValue;bool light,attached;
  public WidgetPlacement Placement=>placement;public string Kind=>placement.Kind;public event Action<FloatingWidget>? Changed,DuplicateRequested,DeleteRequested;
- public FloatingWidget(WidgetPlacement p,UserSettings s){placement=p;settings=s;Title="AeroDesk · "+p.Kind;Width=Math.Clamp(p.Width,160,900);Height=Math.Clamp(p.Height,100,900);Left=p.Left;Top=p.Top;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.CanResizeWithGrip;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;light=s.Theme=="Light";
+ public FloatingWidget(WidgetPlacement p,UserSettings s){placement=p;settings=s;Title="AeroDesk · "+p.Kind;Width=Math.Clamp(p.Width,160,900);Height=Math.Clamp(p.Height,100,900);Left=p.Left;Top=p.Top;WindowStyle=WindowStyle.None;ResizeMode=p.Locked?ResizeMode.NoResize:ResizeMode.CanResizeWithGrip;AllowsTransparency=true;Background=Brushes.Transparent;ShowInTaskbar=false;light=s.Theme=="Light";
  var header=new DockPanel{Margin=new Thickness(0,0,0,12)};var close=new Button{Content="×",Width=27,Height=25,Padding=new Thickness(0)};close.Click+=(_,_)=>DeleteRequested?.Invoke(this);DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
  header.Children.Add(new TextBlock{Text=string.IsNullOrWhiteSpace(p.Title)?p.Kind.ToUpperInvariant():p.Title,FontSize=11,FontWeight=FontWeights.Bold,VerticalAlignment=VerticalAlignment.Center});
  header.MouseLeftButtonDown+=(_,e)=>{if(!p.Locked&&!p.ClickThrough&&e.ButtonState==MouseButtonState.Pressed){try{DragMove();}catch{}SaveBounds();}};header.MouseRightButtonUp+=(_,_)=>OpenContext();
  var panel=new StackPanel();panel.Children.Add(header);panel.Children.Add(BuildBody());card.Child=panel;Content=card;ApplyTheme();
  SourceInitialized+=(_,_)=>{if(s.UseDesktopLayer)attached=DesktopInterop.Attach(this);DesktopInterop.ClickThrough(this,p.ClickThrough);};
  LocationChanged+=(_,_)=>{if(attached)DesktopInterop.Move(this);};SizeChanged+=(_,_)=>{if(attached)DesktopInterop.Move(this);};
- timer.Tick+=async(_,_)=>await Refresh();timer.Start();Loaded+=async(_,_)=>await Refresh();Closed+=(_,_)=>timer.Stop();
+ timer.Interval=s.ReducedMotion?TimeSpan.FromSeconds(5):TimeSpan.FromSeconds(1);timer.Tick+=async(_,_)=>await Refresh();timer.Start();Loaded+=async(_,_)=>await Refresh();Closed+=(_,_)=>timer.Stop();
  }
  UIElement BuildBody(){var k=Kind.ToLowerInvariant();if(k=="notes"){note=new TextBox{Text=placement.Data,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MinHeight=90,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Foreground=light?Brushes.Black:Brushes.White};note.TextChanged+=(_,_)=>{placement.Data=note.Text;Changed?.Invoke(this);};return note;}
  if(k=="calendar")return new Calendar{DisplayDate=DateTime.Today,SelectedDate=DateTime.Today,Background=Brushes.Transparent};
  var stack=new StackPanel();stack.Children.Add(value);stack.Children.Add(detail);
  if(k=="media"){var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};row.Children.Add(MediaButton("PREV",0xB1));row.Children.Add(MediaButton("PLAY / PAUSE",0xB3));row.Children.Add(MediaButton("NEXT",0xB0));stack.Children.Add(row);}return stack;}
  static Button MediaButton(string t,ushort key){var b=new Button{Content=t,Margin=new Thickness(4),Padding=new Thickness(8,5,8,5)};b.Click+=(_,_)=>WidgetServices.MediaKey(key);return b;}
- async Task Refresh(){if(!IsVisible||WidgetServices.FullScreen())return;switch(Kind.ToLowerInvariant()){
+ async Task Refresh(){if(!IsVisible||WidgetServices.FullScreen()||(WidgetServices.OnBattery()&&(Kind.Equals("System",StringComparison.OrdinalIgnoreCase)||Kind.Equals("Network",StringComparison.OrdinalIgnoreCase)||Kind.Equals("GPU",StringComparison.OrdinalIgnoreCase))))return;switch(Kind.ToLowerInvariant()){
  case "clock":value.Text=DateTime.Now.ToString("h:mm:ss tt");detail.Text=DateTime.Now.ToString("dddd, MMMM d");break;
  case "calendar":value.Text=DateTime.Today.ToString("dddd");detail.Text=DateTime.Today.ToString("MMMM d, yyyy");break;
  case "countdown":if(DateTime.TryParse(placement.Data,out var target)){var d=target-DateTime.Now;value.Text=d<=TimeSpan.Zero?"Time's up":$"{d.Days}d {d.Hours:00}:{d.Minutes:00}:{d.Seconds:00}";detail.Text=target.ToString("d MMM yyyy h:mm tt");}else{value.Text="Set target date";detail.Text="Right-click to configure";}break;
@@ -36,7 +36,7 @@ public sealed class FloatingWidget:Window {
  case "media":value.Text="Media controls";detail.Text="Controls the active Windows media session using standard media keys.";break;
  case "custom":value.Text=placement.Title;detail.Text=placement.Data;break;
  default:value.Text=Kind;detail.Text=placement.Data;break;}}
- void OpenContext(){var menu=new ContextMenu();menu.Items.Add(MakeMenu(placement.Locked?"Unlock position":"Lock position",(_,_)=>{placement.Locked=!placement.Locked;Changed?.Invoke(this);}));menu.Items.Add(MakeMenu(placement.ClickThrough?"Enable interaction":"Click through",(_,_)=>{placement.ClickThrough=!placement.ClickThrough;DesktopInterop.ClickThrough(this,placement.ClickThrough);Changed?.Invoke(this);}));menu.Items.Add(MakeMenu("Duplicate widget",(_,_)=>DuplicateRequested?.Invoke(this)));menu.Items.Add(MakeMenu("Configure",(_,_)=>Configure()));menu.Items.Add(new Separator());menu.Items.Add(MakeMenu("Close widget",(_,_)=>DeleteRequested?.Invoke(this)));ContextMenu=menu;menu.IsOpen=true;}
+ void OpenContext(){var menu=new ContextMenu();menu.Items.Add(MakeMenu(placement.Locked?"Unlock position":"Lock position",(_,_)=>SetLocked(!placement.Locked)));menu.Items.Add(MakeMenu(placement.ClickThrough?"Enable interaction":"Click through",(_,_)=>{placement.ClickThrough=!placement.ClickThrough;DesktopInterop.ClickThrough(this,placement.ClickThrough);Changed?.Invoke(this);}));menu.Items.Add(MakeMenu("Duplicate widget",(_,_)=>DuplicateRequested?.Invoke(this)));menu.Items.Add(MakeMenu("Configure",(_,_)=>Configure()));menu.Items.Add(new Separator());menu.Items.Add(MakeMenu("Close widget",(_,_)=>DeleteRequested?.Invoke(this)));ContextMenu=menu;menu.IsOpen=true;}
  static MenuItem MakeMenu(string text,RoutedEventHandler handler){var i=new MenuItem{Header=text};i.Click+=handler;return i;}
  void Configure(){
   var dialog=new Window{Title="Widget visual editor",Width=410,Height=390,Owner=Application.Current.MainWindow,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
@@ -74,6 +74,7 @@ public sealed class FloatingWidget:Window {
  public void SetTheme(bool isLight){light=isLight;ApplyTheme();if(note!=null)note.Foreground=light?Brushes.Black:Brushes.White;}
  public void SetOpacity(double opacity)=>card.Opacity=Math.Clamp(opacity,.3,1);
  public void SetClickThrough(bool enabled){placement.ClickThrough=enabled;DesktopInterop.ClickThrough(this,enabled);}
- void SaveBounds(){placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)Left,(int)Top)).DeviceName;}catch{}Changed?.Invoke(this);}
+ public void SetLocked(bool locked){placement.Locked=locked;ResizeMode=locked?ResizeMode.NoResize:ResizeMode.CanResizeWithGrip;Changed?.Invoke(this);}
+ void SaveBounds(){const double grid=24;var snappedLeft=Math.Round(Left/grid)*grid;var snappedTop=Math.Round(Top/grid)*grid;if(Math.Abs(Left-snappedLeft)>1)Left=snappedLeft;if(Math.Abs(Top-snappedTop)>1)Top=snappedTop;placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)(Left+Width/2),(int)(Top+Height/2))).DeviceName;}catch{}Changed?.Invoke(this);}
  protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);SaveBounds();}
 }
