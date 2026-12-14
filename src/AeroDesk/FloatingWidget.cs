@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Forms=System.Windows.Forms;
 namespace AeroDesk;
 public sealed class FloatingWidget:Window {
  readonly WidgetPlacement placement;readonly UserSettings settings;readonly Border card=new(){CornerRadius=new CornerRadius(17),Padding=new Thickness(16),BorderThickness=new Thickness(1)};
@@ -37,10 +38,41 @@ public sealed class FloatingWidget:Window {
  default:value.Text=Kind;detail.Text=placement.Data;break;}}
  void OpenContext(){var menu=new ContextMenu();menu.Items.Add(MakeMenu(placement.Locked?"Unlock position":"Lock position",(_,_)=>{placement.Locked=!placement.Locked;Changed?.Invoke(this);}));menu.Items.Add(MakeMenu(placement.ClickThrough?"Enable interaction":"Click through",(_,_)=>{placement.ClickThrough=!placement.ClickThrough;DesktopInterop.ClickThrough(this,placement.ClickThrough);Changed?.Invoke(this);}));menu.Items.Add(MakeMenu("Duplicate widget",(_,_)=>DuplicateRequested?.Invoke(this)));menu.Items.Add(MakeMenu("Configure",(_,_)=>Configure()));menu.Items.Add(new Separator());menu.Items.Add(MakeMenu("Close widget",(_,_)=>DeleteRequested?.Invoke(this)));ContextMenu=menu;menu.IsOpen=true;}
  static MenuItem MakeMenu(string text,RoutedEventHandler handler){var i=new MenuItem{Header=text};i.Click+=handler;return i;}
- void Configure(){var d=new Window{Title="Configure widget",Width=380,Height=260,Owner=Application.Current.MainWindow,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};var title=new TextBox{Text=placement.Title,Margin=new Thickness(0,5,0,10)};var data=new TextBox{Text=placement.Data,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=85,Margin=new Thickness(0,5,0,10)};var save=new Button{Content="Save",HorizontalAlignment=HorizontalAlignment.Right};save.Click+=(_,_)=>{placement.Title=title.Text.Trim();placement.Data=data.Text.Trim();d.DialogResult=true;d.Close();};var p=new StackPanel{Margin=new Thickness(18)};p.Children.Add(new TextBlock{Text="Title"});p.Children.Add(title);p.Children.Add(new TextBlock{Text=Kind.Equals("Countdown",StringComparison.OrdinalIgnoreCase)?"Target date and time":"Text or location"});p.Children.Add(data);p.Children.Add(save);d.Content=p;if(d.ShowDialog()==true){ApplyTheme();_ = Refresh();Changed?.Invoke(this);}}
- void ApplyTheme(){card.Background=new SolidColorBrush(light?Color.FromArgb(240,245,248,252):Color.FromArgb(238,24,32,49));card.BorderBrush=new SolidColorBrush(light?Color.FromRgb(200,210,226):Color.FromRgb(60,76,105));value.Foreground=light?Brushes.DarkSlateBlue:Brushes.White;detail.Foreground=light?Brushes.DimGray:new SolidColorBrush(Color.FromRgb(174,187,210));card.Opacity=Math.Clamp(settings.Opacity,.3,1);}
+ void Configure(){
+  var dialog=new Window{Title="Widget visual editor",Width=410,Height=390,Owner=Application.Current.MainWindow,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
+  var title=new TextBox{Text=placement.Title,Margin=new Thickness(0,5,0,9)};
+  var data=new TextBox{Text=placement.Data,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=70,Margin=new Thickness(0,5,0,9)};
+  var widthBox=new TextBox{Text=placement.Width.ToString("0"),Margin=new Thickness(0,4,0,9)};
+  var heightBox=new TextBox{Text=placement.Height.ToString("0"),Margin=new Thickness(0,4,0,9)};
+  var accent=new ComboBox{ItemsSource=new[]{"#8EA7FF","#43D9C4","#C49BFF","#FFB86B","#FF7B92"},SelectedItem=placement.Accent,Margin=new Thickness(0,4,0,12)};
+  if(accent.SelectedItem==null)accent.SelectedIndex=0;
+  var save=new Button{Content="Apply changes",HorizontalAlignment=HorizontalAlignment.Right};
+  save.Click+=(_,_)=>{
+   placement.Title=title.Text.Trim();placement.Data=data.Text.Trim();
+   if(double.TryParse(widthBox.Text,out var w))placement.Width=Math.Clamp(w,160,900);
+   if(double.TryParse(heightBox.Text,out var h))placement.Height=Math.Clamp(h,100,900);
+   placement.Accent=accent.SelectedItem?.ToString()??"#8EA7FF";
+   Width=placement.Width;Height=placement.Height;dialog.DialogResult=true;dialog.Close();
+  };
+  var panel=new StackPanel{Margin=new Thickness(18)};
+  panel.Children.Add(new TextBlock{Text="Widget title"});panel.Children.Add(title);
+  panel.Children.Add(new TextBlock{Text="Text, note or location"});panel.Children.Add(data);
+  var size=new Grid();size.ColumnDefinitions.Add(new ColumnDefinition());size.ColumnDefinitions.Add(new ColumnDefinition());
+  var left=new StackPanel{Margin=new Thickness(0,0,8,0)};left.Children.Add(new TextBlock{Text="Width"});left.Children.Add(widthBox);
+  var right=new StackPanel();right.Children.Add(new TextBlock{Text="Height"});right.Children.Add(heightBox);
+  Grid.SetColumn(right,1);size.Children.Add(left);size.Children.Add(right);panel.Children.Add(size);
+  panel.Children.Add(new TextBlock{Text="Accent color"});panel.Children.Add(accent);panel.Children.Add(save);dialog.Content=panel;
+  if(dialog.ShowDialog()==true){ApplyTheme();_ = Refresh();Changed?.Invoke(this);}
+ }
+ void ApplyTheme(){
+  if(SystemParameters.HighContrast){card.Background=SystemColors.WindowBrush;card.BorderBrush=SystemColors.WindowTextBrush;value.Foreground=SystemColors.WindowTextBrush;detail.Foreground=SystemColors.WindowTextBrush;card.Opacity=1;return;}
+  Color accent=Color.FromRgb(142,167,255);try{accent=(Color)ColorConverter.ConvertFromString(placement.Accent);}catch{}
+  card.Background=new SolidColorBrush(light?Color.FromArgb(240,245,248,252):Color.FromArgb(238,24,32,49));
+  card.BorderBrush=new SolidColorBrush(accent);
+  value.Foreground=light?Brushes.DarkSlateBlue:Brushes.White;detail.Foreground=light?Brushes.DimGray:new SolidColorBrush(Color.FromRgb(174,187,210));card.Opacity=Math.Clamp(settings.Opacity,.3,1);
+ }
  public void SetTheme(bool isLight){light=isLight;ApplyTheme();if(note!=null)note.Foreground=light?Brushes.Black:Brushes.White;}
  public void SetOpacity(double opacity)=>card.Opacity=Math.Clamp(opacity,.3,1);
- void SaveBounds(){placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;Changed?.Invoke(this);}
+ void SaveBounds(){placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)Left,(int)Top)).DeviceName;}catch{}Changed?.Invoke(this);}
  protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);SaveBounds();}
 }
