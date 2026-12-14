@@ -17,6 +17,12 @@ internal static class WidgetServices {
   double cpu=0;if(GetSystemTimes(out var i,out var k,out var u)){ulong total=k.Value+u.Value,delta=total-oldTotal;if(oldTotal!=0&&delta>0)cpu=Math.Clamp(100d*(delta-(i.Value-oldIdle))/delta,0,100);oldIdle=i.Value;oldTotal=total;}
   var memory=new MemoryStatus();GlobalMemoryStatusEx(memory);using var p=Process.GetCurrentProcess();return(cpu,memory.Load,p.WorkingSet64/1048576d);
  }
+ public static (string Name,double UsedPercent,long FreeBytes) DiskUsage(){
+  var drive=DriveInfo.GetDrives().Where(d=>d.IsReady&&d.DriveType==DriveType.Fixed).OrderBy(d=>d.Name.Equals(Path.GetPathRoot(Environment.SystemDirectory),StringComparison.OrdinalIgnoreCase)?0:1).FirstOrDefault();
+  if(drive==null)return ("Disk unavailable",0,0);
+  var total=drive.TotalSize;var free=drive.AvailableFreeSpace;var used=total<=0?0:100d*(total-free)/total;
+  return (drive.Name,Math.Clamp(used,0,100),free);
+ }
  public static string Battery(){if(!GetSystemPowerStatus(out var s))return "Battery telemetry unavailable";if(s.Battery==128)return "No battery detected";return (s.Percent==255?"—":s.Percent+"%")+(s.Ac==1?" · Plugged in":s.Ac==0?" · On battery":"");}
  public static bool OnBattery()=>GetSystemPowerStatus(out var s)&&s.Ac==0;
  public static string Network(){long rx=0,tx=0;foreach(var n in NetworkInterface.GetAllNetworkInterfaces())if(n.OperationalStatus==OperationalStatus.Up&&n.NetworkInterfaceType!=NetworkInterfaceType.Loopback){var s=n.GetIPv4Statistics();rx+=s.BytesReceived;tx+=s.BytesSent;}var now=DateTime.UtcNow;var sec=Math.Max(.2,(now-oldNet).TotalSeconds);var down=Math.Max(0,rx-oldRx)/sec/1024d;var up=Math.Max(0,tx-oldTx)/sec/1024d;oldRx=rx;oldTx=tx;oldNet=now;return $"DOWN {down:0.0} KB/s   UP {up:0.0} KB/s";}
