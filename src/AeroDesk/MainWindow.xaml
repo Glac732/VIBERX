@@ -73,7 +73,7 @@
   </Grid>
   <DockPanel Grid.Row="2" Margin="0,16,0,0">
    <TextBlock Text="Windows 10 / 11 · x64 · Local settings · No telemetry" Foreground="#8795AF" FontSize="11" VerticalAlignment="Center"/>
-   <TextBlock Text="F9: show manager · Ctrl+Alt+W: add clock" Foreground="#8795AF" FontSize="11" HorizontalAlignment="Right"/>
+   <TextBlock Text="F9: manager · Ctrl+Alt+W: add clock · Ctrl+Alt+C: click-through" Foreground="#8795AF" FontSize="11" HorizontalAlignment="Right"/>
   </DockPanel>
  </Grid>
 </Window>
