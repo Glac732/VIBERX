@@ -12,7 +12,7 @@ A native Windows desktop customization app built with C# and WPF on .NET 8. It i
 - **Dock:** a lightweight bottom-screen launcher where users can pin .exe or .lnk applications.
 - **Widget extensibility:** import/export ZIP packages containing only widget.json. The format is declarative text and accent data; HTML, scripts, assemblies and executables are rejected and never executed.
 - **Themes and backup:** dark/light widget themes, per-widget accent color, import/export of theme archives including wallpaper assets, and JSON settings backups.
-- **Settings and accessibility:** opt-in start-with-Windows, global pause/resume, exit, reduced-motion mode, high-contrast widget/manager colors, first-run guide, per-monitor DPI manifest, and keyboard shortcuts.
+- **Settings and accessibility:** opt-in start-with-Windows, notification-area icon with reopen/pause/dock/exit actions, global pause/resume, reduced-motion mode, high-contrast widget/manager colors, first-run guide, per-monitor DPI manifest, and keyboard shortcuts.
 - **Diagnostics and privacy:** local crash log under %LOCALAPPDATA%\AeroDesk\Logs; no telemetry, analytics or advertising. Weather network access occurs only when a weather widget is used and the user supplies an API key.
 
 ## Build
