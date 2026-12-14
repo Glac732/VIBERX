@@ -6,6 +6,7 @@ public partial class App : Application
  protected override void OnStartup(StartupEventArgs e)
  {
   base.OnStartup(e);
+  CrashLogger.Initialize();
   if(e.Args.Any(x=>string.Equals(x,"--uninstall-cleanup",StringComparison.OrdinalIgnoreCase)))
   {
    var failures=FolderIconService.RestoreAll();
