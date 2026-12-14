@@ -44,6 +44,7 @@
      <UniformGrid Columns="2">
       <Button Content="Export theme…" Click="ExportTheme"/><Button Content="Import theme…" Click="ImportTheme"/>
       <Button Content="Backup settings…" Click="BackupSettings"/><Button Content="Restore backup…" Click="RestoreSettings"/>
+      <Button Content="Open diagnostic log" Click="OpenDiagnosticLog"/>
      </UniformGrid>
     </StackPanel>
    </ScrollViewer>
