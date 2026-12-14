@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build-package:
+  build-test-package:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,9 +15,11 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Restore
-        run: dotnet restore src/AeroDesk/AeroDesk.csproj
+        run: dotnet restore tests/AeroDesk.Tests/AeroDesk.Tests.csproj
       - name: Build Release
-        run: dotnet build src/AeroDesk/AeroDesk.csproj -c Release --no-restore
+        run: dotnet build src/AeroDesk/AeroDesk.csproj -c Release
+      - name: Run automated tests
+        run: dotnet test tests/AeroDesk.Tests/AeroDesk.Tests.csproj -c Release --no-restore
       - name: Publish framework-dependent win-x64
         run: dotnet publish src/AeroDesk/AeroDesk.csproj -c Release -r win-x64 --self-contained false -o publish
       - name: Install Inno Setup
