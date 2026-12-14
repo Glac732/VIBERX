@@ -10,9 +10,11 @@ namespace AeroDesk;
 public partial class MainWindow:Window {
  readonly string appDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AeroDesk");
  readonly List<FloatingWidget> widgets=[];
- string settingsFile="";UserSettings settings=new();DockWindow? dock;bool ready,suppressOpacity;
- public MainWindow(){InitializeComponent();Loaded+=(_,_)=>ApplyAccessibilityColors();settingsFile=Path.Combine(appDirectory,"settings.json");Directory.CreateDirectory(appDirectory);settings=LoadSettings();suppressOpacity=true;OpacitySlider.Value=settings.Opacity;suppressOpacity=false;WelcomePanel.Visibility=settings.OnboardingCompleted?Visibility.Collapsed:Visibility.Visible;if(!settings.Paused)WallpaperManager.Apply(settings);foreach(var p in settings.Widgets)CreateWidget(p);if(settings.EnableDock&&!settings.Paused)ShowDock();ready=true;
- Closed+=(_,_)=>{SaveSettings();WallpaperManager.CloseAll();dock?.Close();};}
+ string settingsFile="";UserSettings settings=new();DockWindow? dock;Forms.NotifyIcon? trayIcon;bool ready,suppressOpacity,allowExit;
+ public MainWindow(){Application.Current.ShutdownMode=ShutdownMode.OnExplicitShutdown;InitializeComponent();Loaded+=(_,_)=>ApplyAccessibilityColors();settingsFile=Path.Combine(appDirectory,"settings.json");Directory.CreateDirectory(appDirectory);settings=LoadSettings();suppressOpacity=true;OpacitySlider.Value=settings.Opacity;suppressOpacity=false;WelcomePanel.Visibility=settings.OnboardingCompleted?Visibility.Collapsed:Visibility.Visible;if(!settings.Paused)WallpaperManager.Apply(settings);foreach(var p in settings.Widgets)CreateWidget(p);if(settings.EnableDock&&!settings.Paused)ShowDock();ready=true;
+ Closing+=(_,e)=>{if(!allowExit){e.Cancel=true;Hide();}};
+ Closed+=(_,_)=>{SaveSettings();WallpaperManager.CloseAll();dock?.Close();if(trayIcon!=null){trayIcon.Visible=false;trayIcon.ContextMenuStrip?.Dispose();trayIcon.Dispose();trayIcon=null;}};
+ InitializeTrayIcon();}
  UserSettings LoadSettings(){try{if(File.Exists(settingsFile))return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(settingsFile))??new();}catch{MessageBox.Show("AeroDesk could not read the saved settings. It will use defaults; the original file was not changed.");}return new();}
  void SaveSettings(){if(!ready)return;try{settings.Opacity=OpacitySlider.Value;settings.Widgets=widgets.Select(w=>w.Placement).ToList();var temp=settingsFile+".tmp";File.WriteAllText(temp,JsonSerializer.Serialize(settings,new JsonSerializerOptions{WriteIndented=true}));File.Move(temp,settingsFile,true);}catch(Exception e){MessageBox.Show("Could not save AeroDesk settings: "+e.Message);}}
  void AddWidget(string kind,string data=""){var screen=Forms.Screen.PrimaryScreen;var p=new WidgetPlacement{Kind=kind,Data=data,Left=(screen?.Bounds.Left??0)+70+(widgets.Count%8)*28,Top=(screen?.Bounds.Top??0)+90+(widgets.Count%8)*24,Width=kind=="Calendar"?310:280,Height=kind=="Calendar"?310:kind=="Notes"?230:160,MonitorDevice=screen?.DeviceName??""};CreateWidget(p);SaveSettings();}
@@ -47,7 +49,20 @@ public partial class MainWindow:Window {
  void ToggleDock(object s,RoutedEventArgs e){settings.EnableDock=!settings.EnableDock;if(settings.EnableDock&&!settings.Paused)ShowDock();else dock?.Hide();SaveSettings();}
  void ShowHiddenWidgets(object s,RoutedEventArgs e){foreach(var w in widgets)if(!w.Placement.Visible)w.SetWidgetVisible(true);SaveSettings();}
  void TogglePause(object s,RoutedEventArgs e){settings.Paused=!settings.Paused;if(settings.Paused){foreach(var w in widgets)w.Hide();dock?.Hide();WallpaperManager.CloseAll();}else{foreach(var w in widgets)if(w.Placement.Visible)w.Show();WallpaperManager.Apply(settings);if(settings.EnableDock)ShowDock();}SaveSettings();}
- void ExitAeroDesk(object s,RoutedEventArgs e){Application.Current.Shutdown();}
+ void InitializeTrayIcon(){
+  if(trayIcon!=null)return;
+  trayIcon=new Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Text="AeroDesk desktop widgets",Visible=true};
+  var menu=new Forms.ContextMenuStrip();
+  menu.Items.Add("Open AeroDesk",null,(_,_)=>Dispatcher.Invoke(ShowManager));
+  menu.Items.Add("Pause / resume AeroDesk",null,(_,_)=>Dispatcher.Invoke(()=>TogglePause(this,new RoutedEventArgs())));
+  menu.Items.Add("Show / hide dock",null,(_,_)=>Dispatcher.Invoke(()=>ToggleDock(this,new RoutedEventArgs())));
+  menu.Items.Add(new Forms.ToolStripSeparator());
+  menu.Items.Add("Exit AeroDesk",null,(_,_)=>Dispatcher.Invoke(ExitAeroDesk));
+  trayIcon.ContextMenuStrip=menu;
+  trayIcon.DoubleClick+=(_,_)=>Dispatcher.Invoke(ShowManager);
+ }
+ void ShowManager(){Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();}
+ void ExitAeroDesk(object? sender,EventArgs e){allowExit=true;SaveSettings();Application.Current.Shutdown();}
  void ShowDock(){if(dock==null){dock=new DockWindow(settings.DockItems);dock.PinsChanged+=SaveSettings;dock.Closed+=(_,_)=>dock=null;}dock.Show();dock.Activate();}
  void ToggleClickThroughAll(){bool enable=widgets.Any(w=>!w.Placement.ClickThrough);foreach(var w in widgets)w.SetClickThrough(enable);SaveSettings();}
  void HandleKeyboardShortcut(object s,KeyEventArgs e){if(e.Key==Key.F9){Show();Activate();e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.W){AddWidget("Clock");e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.C){ToggleClickThroughAll();e.Handled=true;}}
