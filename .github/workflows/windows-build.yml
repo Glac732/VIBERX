@@ -1,0 +1,49 @@
+name: Windows build and installer
+on:
+  push:
+    branches: [main, aerodesk-stage1]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore src/AeroDesk/AeroDesk.csproj
+      - name: Build Release
+        run: dotnet build src/AeroDesk/AeroDesk.csproj -c Release --no-restore
+      - name: Publish framework-dependent win-x64
+        run: dotnet publish src/AeroDesk/AeroDesk.csproj -c Release -r win-x64 --self-contained false -o publish
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Create installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing" }
+          & $iscc installer/AeroDesk.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+      - name: Install and check installed footprint
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem artifacts -Filter "AeroDesk-Setup-*.exe" | Select-Object -First 1
+          if (!$installer) { throw "Installer missing" }
+          $dir = Join-Path $env:RUNNER_TEMP "AeroDesk-Installed"
+          Start-Process $installer.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`"" -Wait
+          if (!(Test-Path $dir)) { throw "Installation did not create directory" }
+          $bytes = (Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host "Installed application bytes: $bytes"
+          if ($bytes -gt 150000000) { throw "Installed application exceeds 150 MB" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AeroDesk-Windows-x64-Installer
+          path: artifacts/AeroDesk-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
