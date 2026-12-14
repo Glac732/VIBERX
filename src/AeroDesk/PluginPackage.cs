@@ -16,4 +16,12 @@ public static class PluginPackage {
   plugin.Id=Guid.NewGuid().ToString("N");Directory.CreateDirectory(pluginRoot);
   File.WriteAllText(Path.Combine(pluginRoot,plugin.Id+".json"),JsonSerializer.Serialize(plugin));return plugin;
  }
+ public static void Export(WidgetPlacement placement,string destination){
+  if(!string.Equals(placement.Kind,"Custom",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Only declarative custom widgets can be exported.");
+  var manifest=new SafeWidgetPlugin{Name=string.IsNullOrWhiteSpace(placement.Title)?"Custom widget":placement.Title,Description="AeroDesk declarative text widget",Text=placement.Data,Accent=placement.Accent};
+  if(manifest.Name.Length>48||manifest.Text.Length>1000)throw new InvalidDataException("Widget content is too long to export.");
+  using var zip=ZipFile.Open(destination,ZipArchiveMode.Create);
+  using var stream=zip.CreateEntry("widget.json",CompressionLevel.Optimal).Open();
+  JsonSerializer.Serialize(stream,manifest,new JsonSerializerOptions{WriteIndented=true});
+ }
 }
