@@ -32,7 +32,7 @@
      </UniformGrid>
      <TextBlock Text="DESKTOP PERSONALIZATION" Foreground="#91A9FF" FontSize="11" FontWeight="Bold" Margin="4,18,4,8"/>
      <UniformGrid Columns="2">
-      <Button Content="Set wallpaper…" Click="OpenWallpaper"/><Button Content="Create shortcut…" Click="CreateShortcut"/>
+      <Button Content="Set wallpaper…" Click="OpenWallpaper"/><Button Content="Pause / resume wallpapers" Click="ToggleWallpaperPause"/><Button Content="Mute / unmute wallpapers" Click="ToggleWallpaperMute"/><Button Content="Create shortcut…" Click="CreateShortcut"/>
       <Button Content="Change folder icon…" Click="SetFolderIcon"/><Button Content="Reset folder icon" Click="ResetFolderIcon"/>
       <Button Content="Import icon pack…" Click="ImportIconPack"/><Button Content="Import safe widget…" Click="ImportPlugin"/>
       <Button Content="Show / hide dock" Click="ToggleDock"/><Button Content="Lock / unlock widgets" Click="ToggleLockAll"/>
