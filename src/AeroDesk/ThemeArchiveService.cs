@@ -5,6 +5,7 @@ public static class ThemeArchiveService {
  static readonly JsonSerializerOptions Options=new(){WriteIndented=true};
  public static void Export(UserSettings settings,string destination){
   var copy=JsonSerializer.Deserialize<UserSettings>(JsonSerializer.Serialize(settings))!;
+  copy.WeatherApiKey = ""; // API credentials are device-local secrets, never part of a shareable theme.
   using var zip=ZipFile.Open(destination,ZipArchiveMode.Create);
   var index=0;
   foreach(var monitor in copy.WallpaperByMonitor.Keys.ToArray()){
@@ -36,6 +37,7 @@ public static class ThemeArchiveService {
   }
   using var input=config.Open();
   var settings=JsonSerializer.Deserialize<UserSettings>(input)??throw new InvalidDataException("Theme settings are invalid.");
+  settings.WeatherApiKey = ""; // Imported themes cannot inject or replace local API credentials.
   settings.Opacity=Math.Clamp(settings.Opacity,.3,1);
   settings.Widgets=settings.Widgets.Where(w=>w!=null&&double.IsFinite(w.Left)&&double.IsFinite(w.Top)&&w.Left>-100000&&w.Left<100000&&w.Top>-100000&&w.Top<100000).ToList();
   foreach(var key in settings.WallpaperByMonitor.Keys.ToArray()){
