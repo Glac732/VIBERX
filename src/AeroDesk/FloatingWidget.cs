@@ -36,7 +36,7 @@ public sealed class FloatingWidget:Window {
  case "media":value.Text="Media controls";detail.Text="Controls the active Windows media session using standard media keys.";break;
  case "custom":value.Text=placement.Title;detail.Text=placement.Data;break;
  default:value.Text=Kind;detail.Text=placement.Data;break;}}
- void OpenContext(){var menu=new ContextMenu();menu.Items.Add(MakeMenu(placement.Locked?"Unlock position":"Lock position",(_,_)=>SetLocked(!placement.Locked)));menu.Items.Add(MakeMenu(placement.ClickThrough?"Enable interaction":"Click through",(_,_)=>{placement.ClickThrough=!placement.ClickThrough;DesktopInterop.ClickThrough(this,placement.ClickThrough);Changed?.Invoke(this);}));menu.Items.Add(MakeMenu("Duplicate widget",(_,_)=>DuplicateRequested?.Invoke(this)));menu.Items.Add(MakeMenu("Configure",(_,_)=>Configure()));menu.Items.Add(new Separator());menu.Items.Add(MakeMenu("Close widget",(_,_)=>DeleteRequested?.Invoke(this)));ContextMenu=menu;menu.IsOpen=true;}
+ void OpenContext(){var menu=new ContextMenu();menu.Items.Add(MakeMenu(placement.Locked?"Unlock position":"Lock position",(_,_)=>SetLocked(!placement.Locked)));menu.Items.Add(MakeMenu(placement.ClickThrough?"Enable interaction":"Click through",(_,_)=>{placement.ClickThrough=!placement.ClickThrough;DesktopInterop.ClickThrough(this,placement.ClickThrough);Changed?.Invoke(this);}));menu.Items.Add(MakeMenu("Duplicate widget",(_,_)=>DuplicateRequested?.Invoke(this)));menu.Items.Add(MakeMenu("Configure",(_,_)=>Configure()));menu.Items.Add(MakeMenu("Hide widget",(_,_)=>SetWidgetVisible(false)));menu.Items.Add(new Separator());menu.Items.Add(MakeMenu("Close widget",(_,_)=>DeleteRequested?.Invoke(this)));ContextMenu=menu;menu.IsOpen=true;}
  static MenuItem MakeMenu(string text,RoutedEventHandler handler){var i=new MenuItem{Header=text};i.Click+=handler;return i;}
  void Configure(){
   var dialog=new Window{Title="Widget visual editor",Width=410,Height=390,Owner=Application.Current.MainWindow,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};
@@ -73,6 +73,7 @@ public sealed class FloatingWidget:Window {
  }
  public void SetTheme(bool isLight){light=isLight;ApplyTheme();if(note!=null)note.Foreground=light?Brushes.Black:Brushes.White;}
  public void SetOpacity(double opacity)=>card.Opacity=Math.Clamp(opacity,.3,1);
+ public void SetWidgetVisible(bool visible){placement.Visible=visible;if(visible)Show();else Hide();Changed?.Invoke(this);}
  public void SetClickThrough(bool enabled){placement.ClickThrough=enabled;DesktopInterop.ClickThrough(this,enabled);}
  public void SetLocked(bool locked){placement.Locked=locked;ResizeMode=locked?ResizeMode.NoResize:ResizeMode.CanResizeWithGrip;Changed?.Invoke(this);}
  void SaveBounds(){const double grid=24;var snappedLeft=Math.Round(Left/grid)*grid;var snappedTop=Math.Round(Top/grid)*grid;if(Math.Abs(Left-snappedLeft)>1)Left=snappedLeft;if(Math.Abs(Top-snappedTop)>1)Top=snappedTop;placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)(Left+Width/2),(int)(Top+Height/2))).DeviceName;}catch{}Changed?.Invoke(this);}
