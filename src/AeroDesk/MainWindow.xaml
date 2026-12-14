@@ -26,7 +26,7 @@
      <UniformGrid Columns="2">
       <Button Content="Add clock &amp; date" Click="AddClock"/><Button Content="Add calendar" Click="AddCalendar"/>
       <Button Content="Add notes" Click="AddNotes"/><Button Content="Add countdown" Click="AddCountdown"/>
-      <Button Content="Add CPU / memory" Click="AddSystem"/><Button Content="Add battery" Click="AddBattery"/>
+      <Button Content="Add CPU / memory" Click="AddSystem"/><Button Content="Add disk usage" Click="AddDisk"/><Button Content="Add photo frame" Click="AddPhoto"/><Button Content="Add battery" Click="AddBattery"/>
       <Button Content="Add network" Click="AddNetwork"/><Button Content="Add GPU status" Click="AddGpu"/>
       <Button Content="Add weather" Click="AddWeather"/><Button Content="Add media controls" Click="AddMedia"/>
      </UniformGrid>
