@@ -19,3 +19,9 @@ Name: "{group}\AeroDesk"; Filename: "{app}\AeroDesk.exe"
 Name: "{autodesktop}\AeroDesk"; Filename: "{app}\AeroDesk.exe"; Tasks: desktopicon
 [Tasks]
 Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Additional shortcuts:"
+
+[UninstallRun]
+Filename: "{app}\AeroDesk.exe"; Parameters: "--uninstall-cleanup"; Flags: runhidden waituntilterminated; RunOnceId: "AeroDeskFolderIconRestore"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\AeroDesk"
