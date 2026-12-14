@@ -57,12 +57,13 @@ public partial class MainWindow:Window {
   menu.Items.Add("Pause / resume AeroDesk",null,(_,_)=>Dispatcher.Invoke(()=>TogglePause(this,new RoutedEventArgs())));
   menu.Items.Add("Show / hide dock",null,(_,_)=>Dispatcher.Invoke(()=>ToggleDock(this,new RoutedEventArgs())));
   menu.Items.Add(new Forms.ToolStripSeparator());
-  menu.Items.Add("Exit AeroDesk",null,(_,_)=>Dispatcher.Invoke(ExitAeroDesk));
+  menu.Items.Add("Exit AeroDesk",null,(_,_)=>Dispatcher.Invoke(ExitAeroDeskCore));
   trayIcon.ContextMenuStrip=menu;
   trayIcon.DoubleClick+=(_,_)=>Dispatcher.Invoke(ShowManager);
  }
  void ShowManager(){Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();}
- void ExitAeroDesk(object? sender,EventArgs e){allowExit=true;SaveSettings();Application.Current.Shutdown();}
+ void ExitAeroDesk(object sender,RoutedEventArgs e)=>ExitAeroDeskCore();
+ void ExitAeroDeskCore(){allowExit=true;SaveSettings();Application.Current.Shutdown();}
  void ShowDock(){if(dock==null){dock=new DockWindow(settings.DockItems);dock.PinsChanged+=SaveSettings;dock.Closed+=(_,_)=>dock=null;}dock.Show();dock.Activate();}
  void ToggleClickThroughAll(){bool enable=widgets.Any(w=>!w.Placement.ClickThrough);foreach(var w in widgets)w.SetClickThrough(enable);SaveSettings();}
  void HandleKeyboardShortcut(object s,KeyEventArgs e){if(e.Key==Key.F9){Show();Activate();e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.W){AddWidget("Clock");e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.C){ToggleClickThroughAll();e.Handled=true;}}
