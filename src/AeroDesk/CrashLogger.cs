@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Diagnostics;
 namespace AeroDesk;
 public static class CrashLogger
