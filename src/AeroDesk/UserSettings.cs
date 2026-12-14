@@ -19,6 +19,8 @@ public sealed class WidgetPlacement
  public string Kind {get;set;}="Clock";
  public string Title {get;set;}="";
  public string Data {get;set;}="";
+ public string Accent {get;set;}="#8EA7FF";
+
  public double Left {get;set;}=120;
  public double Top {get;set;}=120;
  public double Width {get;set;}=280;
