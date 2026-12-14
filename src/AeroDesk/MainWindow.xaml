@@ -1,1 +1,79 @@
-<Window x:Class="AeroDesk.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="AeroDesk" Height="500" Width="760" Background="#101522" Foreground="White"><Grid Margin="28"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><StackPanel><TextBlock Text="AERODESK" Foreground="#8EA7FF" FontWeight="Bold"/><TextBlock Text="Your desktop, composed." FontSize="30" Margin="0,8,0,24"/></StackPanel><UniformGrid Grid.Row="1" Columns="2"><Border Background="#1B2435" CornerRadius="16" Margin="0,0,10,10" Padding="20"><StackPanel><TextBlock Text="WIDGETS" Foreground="#8EA7FF"/><TextBlock Text="Clock · Date · System" FontSize="20" Margin="0,8"/><Button Content="Add clock" Click="AddClock" Padding="12"/></StackPanel></Border><Border Background="#1B2435" CornerRadius="16" Margin="10,0,0,10" Padding="20"><StackPanel><TextBlock Text="APPEARANCE" Foreground="#8EA7FF"/><TextBlock Text="Personalize your space" FontSize="20" Margin="0,8"/><Button Content="Light / dark theme" Click="ToggleTheme" Padding="12"/><Slider x:Name="OpacitySlider" Minimum="0.55" Maximum="1" Value="0.94" Margin="0,15" ValueChanged="ChangeOpacity"/></StackPanel></Border><Border Background="#1B2435" CornerRadius="16" Margin="0,10,10,0" Padding="20"><StackPanel><TextBlock Text="SYSTEM MONITOR" Foreground="#8EA7FF"/><TextBlock Text="CPU and memory" FontSize="20" Margin="0,8"/><Button Content="Add monitor" Click="AddMonitor" Padding="12"/></StackPanel></Border><Border Background="#1B2435" CornerRadius="16" Margin="10,10,0,0" Padding="20"><StackPanel><TextBlock Text="SHORTCUT ICONS" Foreground="#8EA7FF"/><TextBlock Text="Custom .ico shortcuts" FontSize="20" Margin="0,8"/><Button Content="Create shortcut…" Click="CreateShortcut" Padding="12"/></StackPanel></Border></UniformGrid><TextBlock Grid.Row="2" Text="Windows 10/11 • .NET 8 Desktop Runtime" Foreground="#8490A8" Margin="0,20,0,0"/></Grid></Window>
+<Window x:Class="AeroDesk.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="AeroDesk" Height="760" Width="1040" MinHeight="650" MinWidth="900"
+ WindowStartupLocation="CenterScreen" Background="#0D1422" Foreground="#F3F6FF"
+ KeyDown="HandleKeyboardShortcut">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#26334B"/><Setter Property="Foreground" Value="#F4F6FF"/>
+   <Setter Property="BorderBrush" Value="#405274"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="12,9"/><Setter Property="Margin" Value="4"/><Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#EAF0FF"/></Style>
+ </Window.Resources>
+ <Grid Margin="22">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,18">
+   <StackPanel><TextBlock Text="AERODESK" Foreground="#91A9FF" FontSize="12" FontWeight="Bold"/><TextBlock Text="Your desktop, composed." FontSize="30" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="Light / dark" Click="ToggleTheme"/><Button Content="Weather settings" Click="ConfigureWeather"/></StackPanel>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="0.85*"/></Grid.ColumnDefinitions>
+   <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,14,0">
+    <StackPanel>
+     <TextBlock Text="WIDGET LIBRARY" Foreground="#91A9FF" FontSize="11" FontWeight="Bold" Margin="4,4,4,8"/>
+     <UniformGrid Columns="2">
+      <Button Content="Add clock &amp; date" Click="AddClock"/><Button Content="Add calendar" Click="AddCalendar"/>
+      <Button Content="Add notes" Click="AddNotes"/><Button Content="Add countdown" Click="AddCountdown"/>
+      <Button Content="Add CPU / memory" Click="AddSystem"/><Button Content="Add battery" Click="AddBattery"/>
+      <Button Content="Add network" Click="AddNetwork"/><Button Content="Add GPU status" Click="AddGpu"/>
+      <Button Content="Add weather" Click="AddWeather"/><Button Content="Add media controls" Click="AddMedia"/>
+     </UniformGrid>
+     <TextBlock Text="DESKTOP PERSONALIZATION" Foreground="#91A9FF" FontSize="11" FontWeight="Bold" Margin="4,18,4,8"/>
+     <UniformGrid Columns="2">
+      <Button Content="Set wallpaper…" Click="OpenWallpaper"/><Button Content="Create shortcut…" Click="CreateShortcut"/>
+      <Button Content="Change folder icon…" Click="SetFolderIcon"/><Button Content="Reset folder icon" Click="ResetFolderIcon"/>
+      <Button Content="Import icon pack…" Click="ImportIconPack"/><Button Content="Import safe widget…" Click="ImportPlugin"/>
+      <Button Content="Show / hide dock" Click="ToggleDock"/><Button Content="Lock / unlock widgets" Click="ToggleLockAll"/>
+     </UniformGrid>
+     <TextBlock Text="THEMES &amp; BACKUP" Foreground="#91A9FF" FontSize="11" FontWeight="Bold" Margin="4,18,4,8"/>
+     <UniformGrid Columns="2">
+      <Button Content="Export theme…" Click="ExportTheme"/><Button Content="Import theme…" Click="ImportTheme"/>
+      <Button Content="Backup settings…" Click="BackupSettings"/><Button Content="Restore backup…" Click="RestoreSettings"/>
+     </UniformGrid>
+    </StackPanel>
+   </ScrollViewer>
+   <StackPanel Grid.Column="1">
+    <Border Background="#18243A" BorderBrush="#344563" BorderThickness="1" CornerRadius="18" Padding="18" Margin="0,0,0,12">
+     <StackPanel>
+      <TextBlock Text="DESKTOP ENGINE" Foreground="#91A9FF" FontSize="11" FontWeight="Bold"/>
+      <TextBlock Text="Desktop-layer widgets" FontSize="20" FontWeight="SemiBold" Margin="0,6"/>
+      <TextBlock Text="WorkerW hosting places widgets on the desktop surface behind normal desktop icons when the Explorer desktop host is available. Otherwise AeroDesk safely falls back to regular windows." TextWrapping="Wrap" Foreground="#B7C3D9" Margin="0,0,0,12"/>
+      <Button Content="Toggle desktop-layer mode" Click="ToggleDesktopLayer"/>
+     </StackPanel>
+    </Border>
+    <Border Background="#18243A" BorderBrush="#344563" BorderThickness="1" CornerRadius="18" Padding="18" Margin="0,0,0,12">
+     <StackPanel>
+      <TextBlock Text="PERFORMANCE &amp; ACCESSIBILITY" Foreground="#91A9FF" FontSize="11" FontWeight="Bold"/>
+      <TextBlock Text="Widget refresh pauses while a full-screen foreground app is detected. Reduced Motion is available for users who prefer fewer dynamic updates." FontSize="13" Foreground="#B7C3D9" TextWrapping="Wrap" Margin="0,8,0,10"/>
+      <Button Content="Toggle reduced motion" Click="ToggleReducedMotion"/>
+      <TextBlock Text="Widget opacity" Margin="4,12,4,2"/><Slider x:Name="OpacitySlider" Minimum="0.3" Maximum="1" Value="0.94" ValueChanged="ChangeOpacity"/>
+     </StackPanel>
+    </Border>
+    <Border x:Name="WelcomePanel" Background="#202D45" BorderBrush="#53688F" BorderThickness="1" CornerRadius="18" Padding="18">
+     <StackPanel>
+      <TextBlock Text="WELCOME TO AERODESK" Foreground="#A9BAFF" FontWeight="Bold" FontSize="11"/>
+      <TextBlock Text="Build a desktop that works your way." FontSize="18" FontWeight="SemiBold" Margin="0,7"/>
+      <TextBlock Text="Add a clock, notes or system monitor. Right-click widgets to configure, duplicate, lock, delete or toggle click-through. Wallpapers can be assigned to individual displays." Foreground="#C0CBE0" TextWrapping="Wrap" Margin="0,0,0,12"/>
+      <Button Content="Got it" Click="DismissWelcome"/>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="0,16,0,0">
+   <TextBlock Text="Windows 10 / 11 · x64 · Local settings · No telemetry" Foreground="#8795AF" FontSize="11" VerticalAlignment="Center"/>
+   <TextBlock Text="F9: show manager · Ctrl+Alt+W: add clock" Foreground="#8795AF" FontSize="11" HorizontalAlignment="Right"/>
+  </DockPanel>
+ </Grid>
+</Window>
