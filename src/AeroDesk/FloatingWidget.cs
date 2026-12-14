@@ -73,7 +73,7 @@ public sealed class FloatingWidget:Window {
  }
  public void SetTheme(bool isLight){light=isLight;ApplyTheme();if(note!=null)note.Foreground=light?Brushes.Black:Brushes.White;}
  public void SetOpacity(double opacity)=>card.Opacity=Math.Clamp(opacity,.3,1);
- public void SetWidgetVisible(bool visible){placement.Visible=visible;if(visible)Show();else Hide();Changed?.Invoke(this);}
+ public void SetWidgetVisible(bool visible){placement.Visible=visible;if(visible&&!settings.Paused)Show();else Hide();Changed?.Invoke(this);}
  public void SetClickThrough(bool enabled){placement.ClickThrough=enabled;DesktopInterop.ClickThrough(this,enabled);}
  public void SetLocked(bool locked){placement.Locked=locked;ResizeMode=locked?ResizeMode.NoResize:ResizeMode.CanResizeWithGrip;Changed?.Invoke(this);}
  void SaveBounds(){const double grid=24;var snappedLeft=Math.Round(Left/grid)*grid;var snappedTop=Math.Round(Top/grid)*grid;if(Math.Abs(Left-snappedLeft)>1)Left=snappedLeft;if(Math.Abs(Top-snappedTop)>1)Top=snappedTop;placement.Left=Left;placement.Top=Top;placement.Width=Width;placement.Height=Height;try{placement.MonitorDevice=Forms.Screen.FromPoint(new System.Drawing.Point((int)(Left+Width/2),(int)(Top+Height/2))).DeviceName;}catch{}Changed?.Invoke(this);}
