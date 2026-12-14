@@ -48,7 +48,7 @@ public partial class MainWindow:Window {
  void ShowHiddenWidgets(object s,RoutedEventArgs e){foreach(var w in widgets)if(!w.Placement.Visible)w.SetWidgetVisible(true);SaveSettings();}
  void TogglePause(object s,RoutedEventArgs e){settings.Paused=!settings.Paused;if(settings.Paused){foreach(var w in widgets)w.Hide();dock?.Hide();WallpaperManager.CloseAll();}else{foreach(var w in widgets)if(w.Placement.Visible)w.Show();WallpaperManager.Apply(settings);if(settings.EnableDock)ShowDock();}SaveSettings();}
  void ExitAeroDesk(object s,RoutedEventArgs e){Application.Current.Shutdown();}
- void ShowDock(){if(dock==null){dock=new DockWindow(settings.DockItems);dock.Closed+=(_,_)=>dock=null;}dock.Show();dock.Activate();}
+ void ShowDock(){if(dock==null){dock=new DockWindow(settings.DockItems);dock.PinsChanged+=SaveSettings;dock.Closed+=(_,_)=>dock=null;}dock.Show();dock.Activate();}
  void ToggleClickThroughAll(){bool enable=widgets.Any(w=>!w.Placement.ClickThrough);foreach(var w in widgets)w.SetClickThrough(enable);SaveSettings();}
  void HandleKeyboardShortcut(object s,KeyEventArgs e){if(e.Key==Key.F9){Show();Activate();e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.W){AddWidget("Clock");e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.C){ToggleClickThroughAll();e.Handled=true;}}
 }
