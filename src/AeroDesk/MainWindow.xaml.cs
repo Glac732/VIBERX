@@ -1,121 +1,43 @@
 using System.IO;
+using System.IO.Compression;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Forms = System.Windows.Forms;
 using Microsoft.Win32;
-
 namespace AeroDesk;
-
-public partial class MainWindow : Window
-{
-    private readonly List<FloatingWidget> widgets = [];
-    private readonly string settingsFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "AeroDesk", "settings.json");
-    private bool lightTheme;
-
-    public MainWindow()
-    {
-        InitializeComponent();
-        try
-        {
-            if (!File.Exists(settingsFile)) return;
-            var settings = JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(settingsFile));
-            if (settings is null) return;
-
-            lightTheme = string.Equals(settings.Theme, "Light", StringComparison.OrdinalIgnoreCase);
-            OpacitySlider.Value = Math.Clamp(settings.Opacity, 0.25, 1.0);
-            foreach (var placement in settings.Widgets)
-                Add(placement.Kind, placement.Left, placement.Top, save: false);
-            Save();
-        }
-        catch
-        {
-            // A damaged settings file should never prevent AeroDesk from opening.
-        }
-    }
-
-    private void AddClock(object sender, RoutedEventArgs e) => Add("Clock", 150, 140);
-    private void AddMonitor(object sender, RoutedEventArgs e) => Add("System monitor", 180, 180);
-
-    private void Add(string kind, double left, double top, bool save = true)
-    {
-        var widget = new FloatingWidget(kind, OpacitySlider.Value, lightTheme)
-        {
-            Left = left,
-            Top = top
-        };
-        widget.Closed += (_, _) =>
-        {
-            widgets.Remove(widget);
-            Save();
-        };
-        widgets.Add(widget);
-        widget.Show();
-        if (save) Save();
-    }
-
-    private void ToggleTheme(object sender, RoutedEventArgs e)
-    {
-        lightTheme = !lightTheme;
-        foreach (var widget in widgets) widget.SetTheme(lightTheme, OpacitySlider.Value);
-        Save();
-    }
-
-    private void ChangeOpacity(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (widgets is not null)
-            foreach (var widget in widgets) widget.SetOpacity(e.NewValue);
-        Save();
-    }
-
-    private void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(settingsFile)!);
-            var settings = new UserSettings
-            {
-                Theme = lightTheme ? "Light" : "Dark",
-                Opacity = OpacitySlider.Value,
-                Widgets = widgets.Select(widget => new WidgetPlacement
-                {
-                    Kind = widget.Kind,
-                    Left = widget.Left,
-                    Top = widget.Top
-                }).ToList()
-            };
-            File.WriteAllText(settingsFile, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch
-        {
-            // Settings are best-effort; UI actions should remain usable if disk writes fail.
-        }
-    }
-
-    private void CreateShortcut(object sender, RoutedEventArgs e)
-    {
-        var target = new OpenFileDialog { Filter = "Programs and files|*.exe;*.*" };
-        if (target.ShowDialog() != true) return;
-        var icon = new OpenFileDialog { Filter = "Icon files|*.ico" };
-        if (icon.ShowDialog() != true) return;
-        var output = new SaveFileDialog { Filter = "Shortcut|*.lnk" };
-        if (output.ShowDialog() == true)
-        {
-            try
-            {
-                ShortcutMaker.Create(target.FileName, output.FileName, icon.FileName);
-                MessageBox.Show("Shortcut created.");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message);
-            }
-        }
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        Save();
-        base.OnClosed(e);
-    }
+public partial class MainWindow:Window {
+ readonly string appDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AeroDesk");
+ readonly List<FloatingWidget> widgets=[];
+ string settingsFile="";UserSettings settings=new();DockWindow? dock;bool ready,suppressOpacity;
+ public MainWindow(){InitializeComponent();settingsFile=Path.Combine(appDirectory,"settings.json");Directory.CreateDirectory(appDirectory);settings=LoadSettings();suppressOpacity=true;OpacitySlider.Value=settings.Opacity;suppressOpacity=false;WelcomePanel.Visibility=settings.OnboardingCompleted?Visibility.Collapsed:Visibility.Visible;WallpaperManager.Apply(settings);foreach(var p in settings.Widgets)CreateWidget(p);if(settings.EnableDock)ShowDock();ready=true;
+ Closed+=(_,_)=>{SaveSettings();WallpaperManager.CloseAll();dock?.Close();};}
+ UserSettings LoadSettings(){try{if(File.Exists(settingsFile))return JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(settingsFile))??new();}catch{MessageBox.Show("AeroDesk could not read the saved settings. It will use defaults; the original file was not changed.");}return new();}
+ void SaveSettings(){if(!ready)return;try{settings.Opacity=OpacitySlider.Value;settings.Widgets=widgets.Select(w=>w.Placement).ToList();var temp=settingsFile+".tmp";File.WriteAllText(temp,JsonSerializer.Serialize(settings,new JsonSerializerOptions{WriteIndented=true}));File.Move(temp,settingsFile,true);}catch(Exception e){MessageBox.Show("Could not save AeroDesk settings: "+e.Message);}}
+ void AddWidget(string kind,string data=""){var p=new WidgetPlacement{Kind=kind,Data=data,Left=70+(widgets.Count%8)*28,Top=90+(widgets.Count%8)*24,Width=kind=="Calendar"?310:280,Height=kind=="Calendar"?310:kind=="Notes"?230:160};var screen=Forms.Screen.PrimaryScreen;if(screen!=null)p.MonitorDevice=screen.DeviceName;CreateWidget(p);SaveSettings();}
+ void CreateWidget(WidgetPlacement p){if(string.IsNullOrWhiteSpace(p.Id))p.Id=Guid.NewGuid().ToString("N");var w=new FloatingWidget(p,settings);w.Changed+=_=>SaveSettings();w.DuplicateRequested+=src=>{var copy=JsonSerializer.Deserialize<WidgetPlacement>(JsonSerializer.Serialize(src.Placement))!;copy.Id=Guid.NewGuid().ToString("N");copy.Left+=28;copy.Top+=28;copy.Locked=false;copy.ClickThrough=false;CreateWidget(copy);SaveSettings();};w.DeleteRequested+=src=>src.Close();w.Closed+=(_,_)=>{widgets.Remove(w);SaveSettings();};widgets.Add(w);w.Show();}
+ void AddClock(object s,RoutedEventArgs e)=>AddWidget("Clock");void AddCalendar(object s,RoutedEventArgs e)=>AddWidget("Calendar");void AddNotes(object s,RoutedEventArgs e)=>AddWidget("Notes","Write a note…");void AddCountdown(object s,RoutedEventArgs e)=>AddWidget("Countdown",DateTime.Now.AddDays(7).ToString("yyyy-MM-dd HH:mm"));void AddSystem(object s,RoutedEventArgs e)=>AddWidget("System");void AddBattery(object s,RoutedEventArgs e)=>AddWidget("Battery");void AddNetwork(object s,RoutedEventArgs e)=>AddWidget("Network");void AddGpu(object s,RoutedEventArgs e)=>AddWidget("GPU");void AddWeather(object s,RoutedEventArgs e)=>AddWidget("Weather",settings.WeatherLocation);void AddMedia(object s,RoutedEventArgs e)=>AddWidget("Media");
+ void ToggleTheme(object s,RoutedEventArgs e){settings.Theme=settings.Theme=="Light"?"Dark":"Light";foreach(var w in widgets)w.SetTheme(settings.Theme=="Light");SaveSettings();}
+ void ChangeOpacity(object s,RoutedPropertyChangedEventArgs<double> e){if(widgets!=null)foreach(var w in widgets)w.SetOpacity(e.NewValue);if(ready&&!suppressOpacity)SaveSettings();}
+ void ToggleReducedMotion(object s,RoutedEventArgs e){settings.ReducedMotion=!settings.ReducedMotion;MessageBox.Show(settings.ReducedMotion?"Reduced Motion is enabled.":"Reduced Motion is disabled.");SaveSettings();}
+ void ToggleDesktopLayer(object s,RoutedEventArgs e){settings.UseDesktopLayer=!settings.UseDesktopLayer;MessageBox.Show("Desktop-layer mode for new widgets: "+(settings.UseDesktopLayer?"enabled":"disabled")+". Reopen current widgets to change their host.");SaveSettings();}
+ void ToggleLockAll(object s,RoutedEventArgs e){bool lockNow=widgets.Any(w=>!w.Placement.Locked);foreach(var w in widgets){w.Placement.Locked=lockNow;w.Placement.ClickThrough=false;}MessageBox.Show(lockNow?"All widget positions locked.":"All widget positions unlocked.");SaveSettings();}
+ void DismissWelcome(object s,RoutedEventArgs e){settings.OnboardingCompleted=true;WelcomePanel.Visibility=Visibility.Collapsed;SaveSettings();}
+ void ConfigureWeather(object s,RoutedEventArgs e){var d=new Window{Title="Weather settings",Width=390,Height=245,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};var key=new TextBox{Text=settings.WeatherApiKey,Margin=new Thickness(0,5,0,12)};var city=new TextBox{Text=settings.WeatherLocation,Margin=new Thickness(0,5,0,12)};var save=new Button{Content="Save weather settings",HorizontalAlignment=HorizontalAlignment.Right};save.Click+=(_,_)=>{settings.WeatherApiKey=key.Text.Trim();settings.WeatherLocation=city.Text.Trim();d.DialogResult=true;d.Close();};var p=new StackPanel{Margin=new Thickness(18)};p.Children.Add(new TextBlock{Text="WeatherAPI.com API key"});p.Children.Add(key);p.Children.Add(new TextBlock{Text="City / location"});p.Children.Add(city);p.Children.Add(save);d.Content=p;if(d.ShowDialog()==true)SaveSettings();}
+ string ChooseMonitor(){var screens=Forms.Screen.AllScreens;if(screens.Length==1)return screens[0].DeviceName;var d=new Window{Title="Choose display",Width=360,Height=180,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner};var combo=new ComboBox{Margin=new Thickness(14),ItemsSource=screens.Select(x=>x.DeviceName+" — "+x.Bounds.Width+"x"+x.Bounds.Height).ToList(),SelectedIndex=0};var ok=new Button{Content="Use this display",Margin=new Thickness(14),HorizontalAlignment=HorizontalAlignment.Right};ok.Click+=(_,_)=>{d.DialogResult=true;d.Close();};var p=new StackPanel();p.Children.Add(new TextBlock{Text="Choose a monitor for this wallpaper:",Margin=new Thickness(14,14,14,0)});p.Children.Add(combo);p.Children.Add(ok);d.Content=p;if(d.ShowDialog()!=true)return screens[0].DeviceName;return screens[Math.Clamp(combo.SelectedIndex,0,screens.Length-1)].DeviceName;}
+ void OpenWallpaper(object s,RoutedEventArgs e){var d=new OpenFileDialog{Filter="Wallpaper media|*.mp4;*.wmv;*.avi;*.mov;*.gif;*.png;*.jpg;*.jpeg;*.bmp|All files|*.*"};if(d.ShowDialog()!=true)return;try{var monitor=ChooseMonitor();settings.WallpaperByMonitor[monitor]=d.FileName;WallpaperManager.SetForMonitor(d.FileName,monitor);SaveSettings();}catch(Exception x){MessageBox.Show(x.Message,"Wallpaper error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void SetFolderIcon(object s,RoutedEventArgs e){using var folder=new Forms.FolderBrowserDialog{Description="Choose an ordinary folder you own"};if(folder.ShowDialog()!=Forms.DialogResult.OK)return;var icon=new OpenFileDialog{Filter="ICO files|*.ico"};if(icon.ShowDialog()!=true)return;try{FolderIconService.Apply(folder.SelectedPath,icon.FileName);MessageBox.Show("Folder icon updated. Explorer may take a moment to refresh.");}catch(Exception x){MessageBox.Show(x.Message,"Folder icon error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ResetFolderIcon(object s,RoutedEventArgs e){using var folder=new Forms.FolderBrowserDialog{Description="Choose the folder whose icon should be reset"};if(folder.ShowDialog()!=Forms.DialogResult.OK)return;try{FolderIconService.Reset(folder.SelectedPath);MessageBox.Show("Folder icon reset.");}catch(Exception x){MessageBox.Show(x.Message,"Folder icon error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void CreateShortcut(object s,RoutedEventArgs e){var target=new OpenFileDialog{Filter="Programs and files|*.exe;*.lnk;*.*"};if(target.ShowDialog()!=true)return;var icon=new OpenFileDialog{Filter="Icon files|*.ico"};if(icon.ShowDialog()!=true)return;var output=new SaveFileDialog{Filter="Windows shortcut|*.lnk",FileName=Path.GetFileNameWithoutExtension(target.FileName)+".lnk"};if(output.ShowDialog()!=true)return;try{var type=Type.GetTypeFromProgID("WScript.Shell")??throw new InvalidOperationException("Windows Script Host unavailable.");dynamic shell=Activator.CreateInstance(type)!;dynamic link=shell.CreateShortcut(output.FileName);link.TargetPath=target.FileName;link.IconLocation=icon.FileName+",0";link.Save();MessageBox.Show("Shortcut created.");}catch(Exception x){MessageBox.Show(x.Message,"Shortcut error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ImportIconPack(object s,RoutedEventArgs e){var d=new OpenFileDialog{Filter="Icon pack ZIP|*.zip"};if(d.ShowDialog()!=true)return;try{var root=Path.Combine(appDirectory,"IconPacks",Path.GetFileNameWithoutExtension(d.FileName));Directory.CreateDirectory(root);using var zip=ZipFile.OpenRead(d.FileName);foreach(var entry in zip.Entries){if(!Path.GetExtension(entry.FullName).Equals(".ico",StringComparison.OrdinalIgnoreCase))continue;var name=Path.GetFileName(entry.FullName);if(name.Length>0)entry.ExtractToFile(Path.Combine(root,name),true);}MessageBox.Show("ICO files imported. Select an icon to apply it to a folder or shortcut.");}catch(Exception x){MessageBox.Show(x.Message,"Icon pack error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ImportPlugin(object s,RoutedEventArgs e){var d=new OpenFileDialog{Filter="AeroDesk safe widget package|*.zip"};if(d.ShowDialog()!=true)return;try{var plugin=PluginPackage.Import(d.FileName,Path.Combine(appDirectory,"Plugins"));CreateWidget(new WidgetPlacement{Kind="Custom",Title=plugin.Name,Data=plugin.Text});SaveSettings();MessageBox.Show("Added "+plugin.Name+". Package data only; no code was executed.");}catch(Exception x){MessageBox.Show(x.Message,"Widget package rejected",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ExportTheme(object s,RoutedEventArgs e){var d=new SaveFileDialog{Filter="AeroDesk theme|*.aerotheme",FileName="My-AeroDesk-Theme.aerotheme"};if(d.ShowDialog()!=true)return;try{SaveSettings();ThemeArchiveService.Export(settings,d.FileName);MessageBox.Show("Theme exported.");}catch(Exception x){MessageBox.Show(x.Message,"Export error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ImportTheme(object s,RoutedEventArgs e){var d=new OpenFileDialog{Filter="AeroDesk theme|*.aerotheme;*.zip"};if(d.ShowDialog()!=true)return;try{var imported=ThemeArchiveService.Import(d.FileName,Path.Combine(appDirectory,"ImportedThemes",Guid.NewGuid().ToString("N")));ApplyImported(imported);MessageBox.Show("Theme imported.");}catch(Exception x){MessageBox.Show(x.Message,"Import error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void BackupSettings(object s,RoutedEventArgs e){var d=new SaveFileDialog{Filter="AeroDesk backup|*.json",FileName="AeroDesk-Backup.json"};if(d.ShowDialog()!=true)return;try{SaveSettings();ThemeArchiveService.Backup(settings,d.FileName);MessageBox.Show("Backup created.");}catch(Exception x){MessageBox.Show(x.Message,"Backup error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void RestoreSettings(object s,RoutedEventArgs e){var d=new OpenFileDialog{Filter="AeroDesk backup|*.json"};if(d.ShowDialog()!=true)return;try{ApplyImported(ThemeArchiveService.Restore(d.FileName));MessageBox.Show("Backup restored.");}catch(Exception x){MessageBox.Show(x.Message,"Restore error",MessageBoxButton.OK,MessageBoxImage.Error);}}
+ void ApplyImported(UserSettings imported){foreach(var w in widgets.ToArray())w.Close();settings=imported;suppressOpacity=true;OpacitySlider.Value=Math.Clamp(settings.Opacity,.3,1);suppressOpacity=false;foreach(var p in settings.Widgets)CreateWidget(p);WallpaperManager.CloseAll();WallpaperManager.Apply(settings);if(settings.EnableDock)ShowDock();else dock?.Hide();SaveSettings();}
+ void ToggleDock(object s,RoutedEventArgs e){settings.EnableDock=!settings.EnableDock;if(settings.EnableDock)ShowDock();else dock?.Hide();SaveSettings();}
+ void ShowDock(){if(dock==null){dock=new DockWindow(settings.DockItems);dock.Closed+=(_,_)=>dock=null;}dock.Show();dock.Activate();}
+ void HandleKeyboardShortcut(object s,KeyEventArgs e){if(e.Key==Key.F9){Show();Activate();e.Handled=true;}if(Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)&&e.Key==Key.W){AddWidget("Clock");e.Handled=true;}}
 }
